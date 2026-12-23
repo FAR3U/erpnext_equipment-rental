@@ -12,6 +12,7 @@ days, print formats with rental columns, and a catalog for a website. The screen
   possible, in proportion, with a message. Services are charged for every day, half days included. When a
   draft is saved, outdated prices are corrected and prices typed by hand are kept, with a message.
 - **One-day prices** are normal ERPNext item prices, in the price list "Standard Renting".
+- **Days for the whole document**: one field on quotations and invoices fills in the days of every line.
 - **Equipment discount**: one percentage applied to every line except services.
 - **Print formats**: `Devis Location`, `Facture Location` and `Facture Location Compacte`.
 - **Catalog**: choose what a website can show, with or without the price, and read it through
@@ -32,7 +33,7 @@ bench --site <site> install-app erpnext_france equipment_rental
 
 ## Setup
 
-The app adds 8 fields to ERPNext, on the quotations, orders and invoices only. Everything else is in
+The app adds 10 fields to ERPNext, on the quotations, orders and invoices only. Everything else is in
 **Rental Settings**, filled with an example at the installation:
 
 | Setting | Use |

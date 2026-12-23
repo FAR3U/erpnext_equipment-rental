@@ -172,6 +172,19 @@ class TestForm(unittest.TestCase):
 			)
 			self.assertEqual((row["rental_base_rate"], row["price_list_rate"], row["rate"]), (100, 200, 180))
 
+	def test_days_of_the_document_go_to_every_line(self):
+		for doctype in ("Quotation", "Sales Invoice"):
+			for days, prices in ((3, [200, 150]), (0, [100, 50])):
+				doc = run_js(
+					f"""
+					const rows = [{{ price_list_rate: 100 }}, {{ price_list_rate: 50, item_group: "Services" }}];
+					const form = open_form("{doctype}", rows, {{ rental_days: {days} }});
+					trigger("{doctype}", "rental_days", form); run_timers();
+					out(form.doc);
+					"""
+				)
+				self.assertEqual([row["price_list_rate"] for row in doc["items"]], prices)
+
 	def test_equipment_discount_leaves_services(self):
 		doc = run_js(
 			"""
@@ -314,7 +327,7 @@ class TestFixtures(unittest.TestCase):
 
 	def test_few_fields_with_clean_names(self):
 		fields = self.load("custom_field.json")
-		self.assertEqual(len(fields), 8)
+		self.assertEqual(len(fields), 10)
 		for field in fields.values():
 			self.assertTrue(field["fieldname"].startswith("rental_"))
 

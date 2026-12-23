@@ -100,6 +100,17 @@ frappe.provide("equipment_rental.rental");
 			});
 		},
 
+		// Same field name on the document and on its rows
+		[DAYS](frm) {
+			const days = frm.doc[DAYS];
+			if (!(days > 0)) return;
+
+			(frm.doc.items || []).forEach((row) => {
+				frappe.model.set_value(row.doctype, row.name, DAYS, days);
+			});
+			frappe.show_alert({ message: "Jours appliqués à toutes les lignes", indicator: "green" });
+		},
+
 		[DISCOUNT](frm) {
 			const discount = frm.doc[DISCOUNT];
 			if (discount === undefined || discount === null) return;

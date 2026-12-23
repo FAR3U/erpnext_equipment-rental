@@ -41,9 +41,11 @@ fixtures = [
 				"name",
 				"in",
 				(
+					"Quotation-rental_days",
 					"Quotation-rental_discount",
 					"Quotation Item-rental_days",
 					"Quotation Item-rental_base_rate",
+					"Sales Invoice-rental_days",
 					"Sales Invoice-rental_discount",
 					"Sales Invoice Item-rental_days",
 					"Sales Invoice Item-rental_base_rate",
