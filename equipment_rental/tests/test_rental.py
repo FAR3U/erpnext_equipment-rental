@@ -285,6 +285,21 @@ class TestServerCheck(unittest.TestCase):
 			self.assert_untouched(make_row(100, **{field: "x"}), colours=["orange"])
 		self.assert_untouched(make_row(100), amended_from="D-1", colours=["orange"])
 
+	def test_row_without_a_price_gets_the_rental_price(self):
+		# Import or API. ERPNext would fill in the price of one day.
+		self.assertEqual(self.check(make_row(None)), (200, 200, []))
+		self.assertEqual(self.check(make_row(None, discount_percentage=10)), (200, 180, []))
+		self.assertEqual(self.check(make_row(None, item_group="Services")), (300, 300, []))
+		self.assert_untouched(make_row(None, rate=80))
+
+	def test_missing_item_group_is_read_from_the_item(self):
+		row = make_row(None, item_group=None, item_code="TECH")
+		with patch.object(rental, "is_price_for", return_value=True):
+			with patch.object(rental, "frappe") as frappe:
+				frappe.get_cached_value.return_value = "Services"
+				rental.check_rental_prices(Row(docstatus=0, items=[row], get_doc_before_save=lambda: None))
+		self.assertEqual(row.item_group, "Services")
+
 	def test_ignored_documents(self):
 		for values in ({"docstatus": 1}, {"docstatus": 2}, {"is_return": 1}, {"is_consolidated": 1}):
 			self.assert_untouched(make_row(100), **values)
@@ -293,7 +308,6 @@ class TestServerCheck(unittest.TestCase):
 		self.assert_untouched(make_row(100, base=0))
 		self.assert_untouched(make_row(100, base=None))
 		self.assert_untouched(make_row(100, days=0))
-		self.assert_untouched(make_row(None))
 		self.assert_untouched(make_row(100, pricing_rules='["PR-1"]'))
 		self.assert_untouched(make_row(100, is_free_item=1))
 		self.assert_untouched(make_row(100, pos_invoice="POS-1"))

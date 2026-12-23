@@ -91,14 +91,25 @@ def check_rental_prices(doc, method=None):
 	for row in doc.get("items") or []:
 		if 0 < flt(row.get("rental_days")) < 1:
 			short.append(describe_days(row))
-		if not is_rental_row(row) or is_price_for(row, row.price_list_rate):
+		if not is_rental_row(row):
+			continue
+		if not row.get("item_group") and row.get("item_code"):
+			# Import or API: ERPNext fills it in later, but services are not priced like equipment
+			row.item_group = frappe.get_cached_value("Item", row.item_code, "item_group")
+		if is_price_for(row, row.price_list_rate):
 			continue
 
 		expected = flt(get_expected_price(row), row.precision("price_list_rate"))
-		if is_outdated(doc, row, previous_rows.get(row.name)) and follows_price_list_rate(row):
+		if row.price_list_rate is None:
+			# Import or API: ERPNext would then fill in the price of one day. A rate already given is kept.
+			if not flt(row.get("rate")):
+				row.price_list_rate = expected
+				if follows_price_list_rate(row):
+					set_rate(row)
+		elif is_outdated(doc, row, previous_rows.get(row.name)) and follows_price_list_rate(row):
 			corrected.append(describe(doc, row, expected))
 			row.price_list_rate = expected
-			row.rate = flt(expected * (1 - flt(row.discount_percentage) / 100), row.precision("rate"))
+			set_rate(row)
 		else:
 			different.append(describe(doc, row, expected))
 
@@ -125,12 +136,15 @@ def check_rental_prices(doc, method=None):
 		)
 
 
+def set_rate(row):
+	rate = flt(row.price_list_rate) * (1 - flt(row.discount_percentage) / 100)
+	row.rate = flt(rate, row.precision("rate"))
+
+
 def is_rental_row(row):
 	return (
 		flt(row.get("rental_base_rate")) > 0
 		and flt(row.get("rental_days")) > 0
-		# ERPNext fills an empty price later
-		and row.get("price_list_rate") is not None
 		and not row.get("pricing_rules")
 		and not row.get("is_free_item")
 		and not row.get("pos_invoice")
