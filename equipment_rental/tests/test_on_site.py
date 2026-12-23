@@ -1,6 +1,6 @@
 """Tests on a real ERPNext with a French company. They are skipped with a simulated Frappe."""
 
-import tempfile
+import io
 import unittest
 from unittest.mock import patch
 
@@ -267,16 +267,18 @@ class TestOnSite(unittest.TestCase):
 		workbook.active.append(list(rows[0]))
 		for row in rows:
 			workbook.active.append(list(row.values()))
+		content = io.BytesIO()
+		workbook.save(content)
+		file = insert("File", file_name=f"{doctype}.xlsx", content=content.getvalue(), is_private=1)
 		data_import = insert(
 			"Data Import",
+			import_file=file.file_url,
 			reference_doctype=doctype,
 			import_type="Insert New Records",
 			submit_after_import=int(submit),
 		)
-		with tempfile.TemporaryDirectory() as folder, patch.object(frappe.db, "commit"):
-			path = f"{folder}/import.xlsx"
-			workbook.save(path)
-			log = Importer(doctype, data_import=data_import, file_path=path).import_data()
+		with patch.object(frappe.db, "commit"):
+			log = Importer(doctype, data_import=data_import).import_data()
 		self.assertTrue(log, data_import.template_warnings)
 		failures = frappe.get_all(
 			"Data Import Log",
