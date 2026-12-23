@@ -1,0 +1,101 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 23:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "price_list",
+  "section_coefficients",
+  "coefficients",
+  "extra_day",
+  "section_groups",
+  "service_groups",
+  "column_break_groups",
+  "consumable_groups"
+ ],
+ "fields": [
+  {
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "options": "Price List",
+   "label": "Liste de prix de location",
+   "description": "Contient le prix d'un jour de chaque article. Vide : Standard Renting."
+  },
+  {
+   "fieldname": "section_coefficients",
+   "fieldtype": "Section Break",
+   "label": "Coefficients",
+   "description": "Prix = prix d'un jour x coefficient. Entre deux lignes, le coefficient augmente régulièrement : il suffit d'indiquer les changements de rythme."
+  },
+  {
+   "fieldname": "coefficients",
+   "fieldtype": "Table",
+   "options": "Rental Coefficient",
+   "label": "Coefficients"
+  },
+  {
+   "fieldname": "extra_day",
+   "fieldtype": "Float",
+   "label": "Par jour après la dernière ligne",
+   "default": "0.4",
+   "precision": "4",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "section_groups",
+   "fieldtype": "Section Break",
+   "label": "Groupes d'articles",
+   "description": "Tous les autres groupes sont du matériel."
+  },
+  {
+   "fieldname": "service_groups",
+   "fieldtype": "Table",
+   "options": "Rental Item Group",
+   "label": "Services",
+   "description": "Facturés pour chaque jour, sans coefficient ni remise globale."
+  },
+  {
+   "fieldname": "column_break_groups",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "consumable_groups",
+   "fieldtype": "Table",
+   "options": "Rental Item Group",
+   "label": "Consommables et ventes",
+   "description": "Partie à part sur les documents imprimés. Leur prix suit aussi les jours : laissez 1 jour."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Equipment Rental",
+ "name": "Rental Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1
+}

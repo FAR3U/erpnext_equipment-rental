@@ -1,0 +1,169 @@
+"""Rental prices: base price of one day x a coefficient that depends on the number of days.
+
+The form does the calculation (public/js/rental.js). This module checks the result when a draft is
+saved, because a quick save, an import or a slow connection can store the price of one day, or the
+price for the previous number of days.
+"""
+
+from html import escape
+from itertools import pairwise
+
+import frappe
+from frappe import _
+from frappe.utils import flt, fmt_money
+
+from equipment_rental.settings import get_pricing
+
+# Set by ERPNext when a row is created from a row of another document
+SOURCE_ROW_FIELDS = ("quotation_item", "so_detail", "dn_detail", "sales_invoice_item", "pos_invoice_item")
+
+
+def get_coefficient(days, pricing=None):
+	"""Return the coefficient, on the line between the two nearest points of the settings."""
+	pricing = pricing or get_pricing()
+	points = pricing["points"]
+	days = flt(days)
+	first_day, first = points[0]
+	last_day, last = points[-1]
+	if days < first_day:
+		return round(first * days / first_day, 4)
+	if days >= last_day:
+		return round(last + (days - last_day) * pricing["extra_day"], 4)
+
+	for (start, lower), (end, upper) in pairwise(points):
+		if days < end:
+			return round(lower + (upper - lower) * (days - start) / (end - start), 4)
+
+
+def get_factor(row):
+	"""Return what the base price is multiplied by. Services are charged for every day."""
+	pricing = get_pricing()
+	days = flt(row.get("rental_days"))
+	return days if row.get("item_group") in pricing["service_groups"] else get_coefficient(days, pricing)
+
+
+def get_coefficient_summary(doc):
+	"""Return one line per number of days, for the print formats."""
+	pricing = get_pricing()
+	days = {
+		flt(row.get("rental_days"))
+		for row in doc.get("items") or []
+		if row.get("item_group") not in pricing["service_groups"] and flt(row.get("rental_days")) > 1
+	}
+	return [
+		f"Coef appliqué pour {number:g} jours de location : {get_coefficient(number, pricing):g}".replace(
+			".", ","
+		)
+		for number in sorted(days)
+	]
+
+
+def get_expected_price(row):
+	return flt(row.get("rental_base_rate")) * get_factor(row)
+
+
+def is_price_for(row, price):
+	"""True if `price` is the calculated price, apart from rounding.
+
+	The base price is stored rounded to the cent, and the factor multiplies that rounding.
+	"""
+	return abs(get_expected_price(row) - flt(price)) <= 0.01 + 0.005 * get_factor(row) + 1e-6
+
+
+def check_rental_prices(doc, method=None):
+	"""before_validate of Quotation, Sales Order and Sales Invoice.
+
+	Replace a price that is evidently outdated. Any other difference is taken as the user's own
+	price: it is kept, and shown in a message.
+	"""
+	if doc.docstatus != 0 or doc.get("is_return") or doc.get("is_consolidated"):
+		return
+
+	previous_doc = doc.get_doc_before_save()
+	previous_rows = {row.name: row for row in previous_doc.get("items") or []} if previous_doc else {}
+
+	corrected, different = [], []
+	for row in doc.get("items") or []:
+		if not is_rental_row(row) or is_price_for(row, row.price_list_rate):
+			continue
+
+		expected = flt(get_expected_price(row), row.precision("price_list_rate"))
+		if is_outdated(doc, row, previous_rows.get(row.name)) and follows_price_list_rate(row):
+			corrected.append(describe(doc, row, expected))
+			row.price_list_rate = expected
+			row.rate = flt(expected * (1 - flt(row.discount_percentage) / 100), row.precision("rate"))
+		else:
+			different.append(describe(doc, row, expected))
+
+	if corrected:
+		show(
+			_("Prix de location recalculés selon le nombre de jours :"),
+			corrected,
+			alert=True,
+			indicator="blue",
+		)
+	if different:
+		show(
+			_("Ces prix diffèrent du calcul de location. Ils ont été conservés :"),
+			different,
+			title=_("Prix de location à vérifier"),
+			indicator="orange",
+		)
+
+
+def is_rental_row(row):
+	return (
+		flt(row.get("rental_base_rate")) > 0
+		and flt(row.get("rental_days")) > 0
+		# ERPNext fills an empty price later
+		and row.get("price_list_rate") is not None
+		and not row.get("pricing_rules")
+		and not row.get("is_free_item")
+		and not row.get("pos_invoice")
+	)
+
+
+def is_outdated(doc, row, previous):
+	"""True if the price is certainly left over from before the last change of days or base price."""
+	price = row.price_list_rate
+	is_base_price = abs(flt(price) - flt(row.rental_base_rate)) <= 0.01
+
+	if not previous:
+		# The price of a copied row was accepted in the source document
+		is_copied = doc.get("amended_from") or any(row.get(field) for field in SOURCE_ROW_FIELDS)
+		return is_base_price and not is_copied
+
+	changed = any(
+		flt(row.get(field)) != flt(previous.get(field)) for field in ("rental_days", "rental_base_rate")
+	)
+	if not changed:
+		return False
+
+	if abs(flt(price) - flt(previous.get("price_list_rate"))) <= 0.01:
+		# The price did not follow the change. It did not follow the calculation before either if manual.
+		return is_price_for(previous, price)
+	return is_base_price
+
+
+def follows_price_list_rate(row):
+	"""False if the user typed the final rate, or added a margin or a discount amount."""
+	if flt(row.get("margin_rate_or_amount")):
+		return False
+	if not flt(row.get("rate")):
+		return not flt(row.get("discount_amount")) or flt(row.discount_percentage) == 100
+	rate = flt(row.price_list_rate) * (1 - flt(row.discount_percentage) / 100)
+	return abs(flt(row.rate) - rate) <= 0.011
+
+
+def describe(doc, row, expected):
+	return _("Ligne {0}, {1} : {2} pour {3} jour(s), prix calculé {4}").format(
+		row.idx,
+		escape(str(row.get("item_name") or row.get("item_code") or "")),
+		fmt_money(flt(row.price_list_rate), currency=doc.get("currency")),
+		f"{flt(row.rental_days):g}".replace(".", ","),
+		fmt_money(expected, currency=doc.get("currency")),
+	)
+
+
+def show(heading, lines, **kwargs):
+	frappe.msgprint("<br>".join([heading, *lines]), **kwargs)
