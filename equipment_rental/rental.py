@@ -7,6 +7,7 @@ price for the previous number of days.
 
 from html import escape
 from itertools import pairwise
+from math import floor
 
 import frappe
 from frappe import _
@@ -19,7 +20,10 @@ SOURCE_ROW_FIELDS = ("quotation_item", "so_detail", "dn_detail", "sales_invoice_
 
 
 def get_coefficient(days, pricing=None):
-	"""Return the coefficient, on the line between the two nearest points of the settings."""
+	"""Return the coefficient, on the line between the two nearest points of the settings.
+
+	A half day after the first day is free: 2.5 days have the coefficient of 2 days.
+	"""
 	pricing = pricing or get_pricing()
 	points = pricing["points"]
 	days = flt(days)
@@ -27,6 +31,7 @@ def get_coefficient(days, pricing=None):
 	last_day, last = points[-1]
 	if days < first_day:
 		return round(first * days / first_day, 4)
+	days = floor(days)
 	if days >= last_day:
 		return round(last + (days - last_day) * pricing["extra_day"], 4)
 

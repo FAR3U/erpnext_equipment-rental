@@ -32,11 +32,13 @@ frappe.provide("equipment_rental.rental");
 	const waiting_for_price = new Set();
 
 	// The coefficient is on the line between the two nearest points. Same calculation as rental.py.
+	// A half day after the first day is free: 2.5 days have the coefficient of 2 days.
 	rental.get_coefficient = (days) => {
 		const { points, extra_day } = pricing;
 		const [first_day, first] = points[0];
 		const [last_day, last] = points[points.length - 1];
 		if (days < first_day) return round((first * days) / first_day);
+		days = Math.floor(days);
 		if (days >= last_day) return round(last + (days - last_day) * extra_day);
 
 		const next = points.findIndex(([day]) => days < day);

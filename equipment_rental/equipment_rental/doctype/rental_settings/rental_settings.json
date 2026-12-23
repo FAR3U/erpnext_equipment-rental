@@ -25,7 +25,7 @@
    "fieldname": "section_coefficients",
    "fieldtype": "Section Break",
    "label": "Coefficients",
-   "description": "Prix = prix d'un jour x coefficient. Entre deux lignes, le coefficient augmente régulièrement : il suffit d'indiquer les changements de rythme."
+   "description": "Prix = prix d'un jour x coefficient. Entre deux lignes, le coefficient augmente régulièrement : il suffit d'indiquer les changements de rythme. Une demi-journée après le premier jour est gratuite : 2,5 jours = 2 jours."
   },
   {
    "fieldname": "coefficients",

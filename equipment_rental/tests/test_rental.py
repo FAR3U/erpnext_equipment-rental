@@ -121,8 +121,16 @@ class TestCoefficient(unittest.TestCase):
 		self.assertEqual(rental.get_coefficient(71), 28.4)
 		self.assertEqual(rental.get_coefficient(80), 32)
 
-	def test_half_days_are_halfway(self):
-		for days, coefficient in {0.5: 0.5, 1.5: 1.25, 2.5: 1.75, 3.5: 2.25, 69.5: 27.75, 70.5: 28.2}.items():
+	def test_half_days_after_the_first_are_free(self):
+		for days, coefficient in {
+			0.5: 0.5,
+			1.5: 1,
+			2.5: 1.5,
+			3.5: 2,
+			69.5: 27.5,
+			70.5: 28,
+			71.5: 28.4,
+		}.items():
 			self.assertEqual(rental.get_coefficient(days), coefficient)
 
 	def test_never_decreases(self):
@@ -236,7 +244,7 @@ class TestServerCheck(unittest.TestCase):
 	def test_correct_price(self):
 		self.assert_untouched(make_row(200))
 		self.assert_untouched(make_row(300, item_group="Services"))
-		self.assert_untouched(make_row(175, days=2.5))
+		self.assert_untouched(make_row(150, days=2.5))
 
 	def test_new_row_with_the_price_of_one_day(self):
 		self.assertEqual(self.check(make_row(500, base=500, item_group="Services")), (1500, 1500, ["blue"]))
@@ -314,7 +322,7 @@ class TestSummary(unittest.TestCase):
 		self.assertEqual(
 			rental.get_coefficient_summary(Row(items=rows)),
 			[
-				"Coef appliqué pour 2,5 jours de location : 1,75",
+				"Coef appliqué pour 2,5 jours de location : 1,5",
 				"Coef appliqué pour 3 jours de location : 2",
 			],
 		)
