@@ -134,6 +134,8 @@ def is_rental_row(row):
 		and not row.get("pricing_rules")
 		and not row.get("is_free_item")
 		and not row.get("pos_invoice")
+		# The sale of a fixed asset
+		and not row.get("asset")
 	)
 
 

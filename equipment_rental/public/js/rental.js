@@ -63,6 +63,8 @@ frappe.provide("equipment_rental.rental");
 		const row = locals[cdt] && locals[cdt][cdn];
 		// A credit note keeps the prices of its invoice
 		if (!row || frm.doc.docstatus !== 0 || frm.doc.is_return) return;
+		// The sale of a fixed asset
+		if (row.asset) return;
 
 		const base = get_base(row);
 		if (!base) return;

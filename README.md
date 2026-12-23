@@ -1,9 +1,9 @@
 # equipment_rental
 
 Equipment rental for [ERPNext](https://github.com/frappe/erpnext) v15: prices that depend on the number of
-days, print formats with rental columns, and a catalog for a website. The screens and documents are in French.
+days, a calendar for each object, print formats with rental columns, and a catalog for a website. The screens and documents are in French.
 
-> **Status: in development.** The code is tested with a simulated Frappe only. Try it on a test site first.
+> **Status: in development.** Every change is tested on a new ERPNext v15 site. Try it on a test site first.
 
 ## What it does
 
@@ -14,11 +14,16 @@ days, print formats with rental columns, and a catalog for a website. The screen
 - **One-day prices** are normal ERPNext item prices, in the price list "Standard Renting".
 - **Days for the whole document**: one field on quotations and invoices fills in the days of every line.
 - **Equipment discount**: one percentage applied to every line except services.
+- **Calendar of each object**: a *Rental Unit* is one physical object, and its bookings are in a calendar. A
+  button on the quotation, order or invoice books what is free and says what is missing. An object is never
+  booked twice.
+- **Fixed assets**: a Rental Unit can point to an ERPNext Asset, which is depreciated as usual while it is
+  rented, and can be sold at the end. See the [guide in French](docs/parc-et-immobilisations.md).
 - **Print formats**: `Devis Location`, `Facture Location` and `Facture Location Compacte`.
 - **Catalog**: choose what a website can show, with or without the price, and read it through
   `equipment_rental.catalog.get_catalog`. The format is described in `equipment_rental/catalog.py`.
 
-It only prices the rental. It does not check the availability of the equipment or book it.
+Booking is a choice: a document that is not booked with the button does not block anything.
 
 ## Installation
 
@@ -63,13 +68,15 @@ after changing the settings.
 
 ## With e_invoicing
 
-[e_invoicing](https://github.com/FAR3U/erpnext_e-invoicing) is optional. To make the Factur-X from a rental
+[e_invoicing](https://github.com/FAR3U/erpnext_e-invoicing) is optional, but needed to sell a depreciated asset:
+it fixes a bug of erpnext_france that blocks the invoice. To make the Factur-X from a rental
 invoice, choose the print format `Facture Location` in Factur-X Settings.
 
 ## Development
 
 Code style is checked with [pre-commit](https://pre-commit.com/#installation): run `pre-commit install` in the
 app folder. Tests: `bench --site <test-site> run-tests --app equipment_rental`. Some of them need Node.
+GitHub runs them on a new site with a French company at each push.
 
 ## License
 

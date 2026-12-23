@@ -18,16 +18,37 @@ jinja = {
 }
 
 doctype_js = {
+	"Asset": "public/js/asset.js",
 	"Item": "public/js/item.js",
-	"Quotation": "public/js/rental.js",
-	"Sales Invoice": "public/js/rental.js",
-	"Sales Order": "public/js/rental.js",
+	"Quotation": ["public/js/rental.js", "public/js/booking.js"],
+	"Sales Invoice": ["public/js/rental.js", "public/js/booking.js"],
+	"Sales Order": ["public/js/rental.js", "public/js/booking.js"],
 }
 
 doc_events = {
-	"Quotation": {"before_validate": "equipment_rental.rental.check_rental_prices"},
-	"Sales Order": {"before_validate": "equipment_rental.rental.check_rental_prices"},
-	"Sales Invoice": {"before_validate": "equipment_rental.rental.check_rental_prices"},
+	"Quotation": {
+		"before_validate": "equipment_rental.rental.check_rental_prices",
+		"on_cancel": "equipment_rental.booking.cancel_bookings",
+		"on_trash": "equipment_rental.booking.cancel_bookings",
+	},
+	"Sales Order": {
+		"before_validate": "equipment_rental.rental.check_rental_prices",
+		"on_cancel": "equipment_rental.booking.cancel_bookings",
+		"on_trash": "equipment_rental.booking.cancel_bookings",
+	},
+	"Sales Invoice": {
+		"before_validate": [
+			"equipment_rental.rental.check_rental_prices",
+			"equipment_rental.booking.check_asset_sale",
+		],
+		"before_submit": "equipment_rental.booking.block_sale_of_booked_units",
+		"on_submit": "equipment_rental.booking.follow_asset_sale",
+		"on_cancel": [
+			"equipment_rental.booking.follow_asset_sale",
+			"equipment_rental.booking.cancel_bookings",
+		],
+		"on_trash": "equipment_rental.booking.cancel_bookings",
+	},
 }
 
 # Every migrate resets these records to the version in the fixtures folder. After changing one on a
