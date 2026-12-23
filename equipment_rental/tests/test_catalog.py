@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 
@@ -48,7 +48,7 @@ class TestCatalog(unittest.TestCase):
 		with (
 			patch.object(catalog.frappe, "get_all", get_all),
 			patch.object(catalog.frappe, "only_for") as self.only_for,
-			patch.object(catalog.frappe, "db") as db,
+			patch.object(catalog.frappe, "db", MagicMock()) as db,
 			patch.object(catalog, "strip_html", lambda value: re.sub("<[^>]+>", "", value)),
 			patch.object(
 				catalog,
@@ -93,7 +93,7 @@ class TestCatalog(unittest.TestCase):
 	def test_sale_uses_the_selling_price(self):
 		row = frappe._dict(item="ITEM-1", offer="Vente", price=0, hide_price=0)
 		with (
-			patch.object(catalog.frappe, "db") as db,
+			patch.object(catalog.frappe, "db", MagicMock()) as db,
 			patch.object(catalog.frappe, "get_all", return_value=[]) as get_all,
 			patch.object(catalog, "getdate", return_value=date(2026, 12, 23)),
 		):
