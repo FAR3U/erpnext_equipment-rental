@@ -34,7 +34,10 @@ Validez les comptes et les durées avec votre expert-comptable.
 - **Achat** : facture d'achat avec l'article d'immobilisation. Créez l'Asset, vérifiez la date de mise en service
   et l'amortissement, puis validez-le.
 - **Bien déjà possédé** : créez l'Asset avec `Is Existing Asset`, son prix d'achat, l'amortissement déjà passé et
-  le nombre d'amortissements déjà passés.
+  le nombre d'amortissements déjà passés. ERPNext ne passe aucune écriture pour ce bien : reprenez sa valeur et
+  ses amortissements dans l'écriture d'ouverture, sinon les comptes seront faux à la vente.
+- **Plusieurs biens** : importez-les avec Data Import, un Asset par objet, en cochant `Submit After Import`.
+  Importez ensuite les Rental Unit : un objet dont le code est le nom d'un Asset (`Asset Name`) lui est relié.
 
 Sur l'Asset, cliquez sur **Mettre en location** : un Rental Unit s'ouvre. Choisissez l'article de location et
 enregistrez. Le haut de la fiche montre les jours loués, le prix d'achat et la valeur nette.

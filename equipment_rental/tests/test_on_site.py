@@ -1,5 +1,6 @@
 """Tests on a real ERPNext with a French company. They are skipped with a simulated Frappe."""
 
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -255,6 +256,101 @@ class TestOnSite(unittest.TestCase):
 		)
 		asset.submit()
 		return asset
+
+	def import_file(self, doctype, rows, submit=False):
+		"""Import an Excel file whose columns are field names, as the Data Import page does."""
+		from frappe.core.doctype.data_import.importer import Importer
+		from openpyxl import Workbook
+
+		self.assertTrue(frappe.get_meta(doctype).allow_import, doctype)
+		workbook = Workbook()
+		workbook.active.append(list(rows[0]))
+		for row in rows:
+			workbook.active.append(list(row.values()))
+		data_import = insert(
+			"Data Import",
+			reference_doctype=doctype,
+			import_type="Insert New Records",
+			submit_after_import=int(submit),
+		)
+		with tempfile.TemporaryDirectory() as folder, patch.object(frappe.db, "commit"):
+			path = f"{folder}/import.xlsx"
+			workbook.save(path)
+			log = Importer(doctype, data_import=data_import, file_path=path).import_data()
+		self.assertTrue(log, data_import.template_warnings)
+		failures = frappe.get_all(
+			"Data Import Log",
+			filters={"data_import": data_import.name, "success": 0},
+			fields=["messages", "exception"],
+		)
+		self.assertEqual((len(log), failures), (len(rows), []))
+
+	def test_import_of_assets_and_objects(self):
+		self.import_file(
+			"Asset Category",
+			[
+				{
+					"asset_category_name": "Test Import",
+					"accounts.company_name": self.company,
+					"accounts.fixed_asset_account": account("2154"),
+					"accounts.accumulated_depreciation_account": account("2815"),
+					"accounts.depreciation_expense_account": account("68112"),
+				}
+			],
+		)
+		self.import_file("Location", [{"location_name": "Test Lieu"}])
+		self.import_file(
+			"Item",
+			[
+				{
+					"item_code": ASSET_ITEM,
+					"item_name": ASSET_ITEM,
+					"item_group": "Test Son",
+					"stock_uom": "Unit",
+					"is_stock_item": 0,
+					"is_fixed_asset": 1,
+					"asset_category": "Test Import",
+				}
+			],
+		)
+		purchase = add_days(nowdate(), -600)
+		self.import_file(
+			"Asset",
+			[
+				{
+					"asset_name": code,
+					"item_code": ASSET_ITEM,
+					"asset_category": "Test Import",
+					"company": self.company,
+					"location": "Test Lieu",
+					"is_existing_asset": 1,
+					"purchase_date": purchase,
+					"available_for_use_date": purchase,
+					"gross_purchase_amount": 3600,
+					"asset_quantity": 1,
+					"calculate_depreciation": 1,
+					"opening_accumulated_depreciation": 1800,
+					"opening_number_of_booked_depreciations": 18,
+					"finance_books.depreciation_method": "Straight Line",
+					"finance_books.total_number_of_depreciations": 36,
+					"finance_books.frequency_of_depreciation": 1,
+					"finance_books.depreciation_start_date": str(get_last_day(add_days(nowdate(), -45))),
+				}
+				for code in ("TEST-11", "TEST-12")
+			],
+			submit=True,
+		)
+		self.import_file(
+			"Rental Unit",
+			[
+				{"unit_code": code, "item": ITEM, "status": "En service", "serial_no": None}
+				for code in ("TEST-11", "TEST-12", "TEST-13")
+			],
+		)
+		for code in ("TEST-11", "TEST-12"):
+			asset = frappe.db.get_value("Rental Unit", code, "asset")
+			self.assertEqual(frappe.db.get_value("Asset", asset, ["asset_name", "docstatus"]), (code, 1))
+		self.assertFalse(frappe.db.get_value("Rental Unit", "TEST-13", "asset"))
 
 	def test_the_item_of_an_asset_cannot_be_rented(self):
 		self.make_asset()
