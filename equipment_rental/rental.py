@@ -87,8 +87,10 @@ def check_rental_prices(doc, method=None):
 	previous_doc = doc.get_doc_before_save()
 	previous_rows = {row.name: row for row in previous_doc.get("items") or []} if previous_doc else {}
 
-	corrected, different = [], []
+	corrected, different, short = [], [], []
 	for row in doc.get("items") or []:
+		if 0 < flt(row.get("rental_days")) < 1:
+			short.append(describe_days(row))
 		if not is_rental_row(row) or is_price_for(row, row.price_list_rate):
 			continue
 
@@ -112,6 +114,13 @@ def check_rental_prices(doc, method=None):
 			_("Ces prix diffèrent du calcul de location. Ils ont été conservés :"),
 			different,
 			title=_("Prix de location à vérifier"),
+			indicator="orange",
+		)
+	if short:
+		show(
+			_("Location de moins d'un jour : vérifiez que c'est voulu. Le document est bien enregistré :"),
+			short,
+			title=_("Durée de location à vérifier"),
 			indicator="orange",
 		)
 
@@ -167,6 +176,14 @@ def describe(doc, row, expected):
 		fmt_money(flt(row.price_list_rate), currency=doc.get("currency")),
 		f"{flt(row.rental_days):g}".replace(".", ","),
 		fmt_money(expected, currency=doc.get("currency")),
+	)
+
+
+def describe_days(row):
+	return _("Ligne {0}, {1} : {2} jour").format(
+		row.idx,
+		escape(str(row.get("item_name") or row.get("item_code") or "")),
+		f"{flt(row.rental_days):g}".replace(".", ","),
 	)
 
 

@@ -8,7 +8,8 @@ days, print formats with rental columns, and a catalog for a website. The screen
 ## What it does
 
 - **Rental prices** on quotations, sales orders and sales invoices: one-day price x a coefficient for the
-  number of days. A half day after the first day is free: 2.5 days cost the same as 2. Services are charged
+  number of days. A half day after the first day is free: 2.5 days cost the same as 2. Less than one day is possible, in
+  proportion, with a message. Services are charged
   for every day, half days included. When a draft is saved, outdated
   prices are corrected and prices typed by hand are kept, with a message.
 - **One-day prices** are normal ERPNext item prices, in the price list "Standard Renting".

@@ -285,6 +285,12 @@ class TestServerCheck(unittest.TestCase):
 		self.assert_untouched(make_row(100, is_free_item=1))
 		self.assert_untouched(make_row(100, pos_invoice="POS-1"))
 
+	def test_less_than_one_day_is_possible_with_a_message(self):
+		self.assert_untouched(make_row(50, days=0.5), colours=["orange"])
+		self.assertIn("0,5 jour", self.message)
+		self.assert_untouched(make_row(50, days=0.5, item_group="Services"), colours=["orange"])
+		self.assert_untouched(make_row(100, days=1))
+
 	def test_rounded_base_price_gives_no_message(self):
 		# 1000 for 30 days is 125 a day; 100 for 6 days is 30.769..., stored as 30.77
 		self.assert_untouched(make_row(100, days=6, base=30.77))
