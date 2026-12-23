@@ -6,8 +6,9 @@ SETTINGS = "Rental Settings"
 
 # Used while the settings are empty, and copied into them when the app is installed.
 # (days, coefficient). Between two points, the coefficient follows a straight line.
-DEFAULT_POINTS = ((1, 1), (5, 3), (16, 5.75), (19, 6.35), (30, 8), (70, 28))
-DEFAULT_EXTRA_DAY = 0.4
+# After 30 days: + 8 every 30 days. The last point keeps this exact for a year, as 8 / 30 has no end.
+DEFAULT_POINTS = ((1, 1), (5, 3), (16, 5.75), (19, 6.35), (30, 8), (360, 96))
+DEFAULT_EXTRA_DAY = 0.267
 DEFAULT_SERVICE_GROUPS = ("Service", "Services", "Main d'oeuvre", "Labor")
 DEFAULT_CONSUMABLE_GROUPS = ("Consommable", "Consommables", "Vente", "Sales")
 DEFAULT_PRICE_LIST = "Standard Renting"

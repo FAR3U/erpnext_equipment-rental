@@ -37,7 +37,7 @@
    "fieldname": "extra_day",
    "fieldtype": "Float",
    "label": "Par jour après la dernière ligne",
-   "default": "0.4",
+   "default": "0.267",
    "precision": "4",
    "non_negative": 1
   },

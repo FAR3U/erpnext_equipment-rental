@@ -11,14 +11,14 @@ from equipment_rental import install, rental, settings
 APP = Path(__file__).parent.parent
 SCRIPT = APP / "public" / "js" / "rental.js"
 NODE = shutil.which("node")
-HALF_DAYS = [n / 2 for n in range(1, 161)]
+HALF_DAYS = [n / 2 for n in range(1, 801)]
 
 # Every whole day of the default table
 WHOLE_DAYS = {
 	**{1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3, 6: 3.25, 7: 3.5, 8: 3.75, 9: 4, 10: 4.25, 11: 4.5, 12: 4.75},
 	**{13: 5, 14: 5.25, 15: 5.5, 16: 5.75, 17: 5.95, 18: 6.15, 19: 6.35, 20: 6.5, 21: 6.65, 22: 6.8},
 	**{23: 6.95, 24: 7.1, 25: 7.25, 26: 7.4, 27: 7.55, 28: 7.7, 29: 7.85, 30: 8},
-	**{day: 8 + (day - 30) / 2 for day in range(31, 71)},
+	**{day: round(day * 8 / 30, 4) for day in range(31, 361)},
 }
 
 DEFAULTS = {
@@ -117,9 +117,9 @@ def make_row(price, days=3, base=100, **kwargs):
 
 class TestCoefficient(unittest.TestCase):
 	def test_whole_days_are_unchanged(self):
-		self.assertEqual({day: rental.get_coefficient(day) for day in range(1, 71)}, WHOLE_DAYS)
-		self.assertEqual(rental.get_coefficient(71), 28.4)
-		self.assertEqual(rental.get_coefficient(80), 32)
+		self.assertEqual({day: rental.get_coefficient(day) for day in range(1, 361)}, WHOLE_DAYS)
+		self.assertEqual([rental.get_coefficient(day) for day in (30, 60, 90, 360)], [8, 16, 24, 96])
+		self.assertEqual(rental.get_coefficient(370), 98.67)
 
 	def test_half_days_after_the_first_are_free(self):
 		for days, coefficient in {
@@ -127,9 +127,8 @@ class TestCoefficient(unittest.TestCase):
 			1.5: 1,
 			2.5: 1.5,
 			3.5: 2,
-			69.5: 27.5,
-			70.5: 28,
-			71.5: 28.4,
+			60.5: 16,
+			360.5: 96,
 		}.items():
 			self.assertEqual(rental.get_coefficient(days), coefficient)
 
