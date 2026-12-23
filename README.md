@@ -8,10 +8,9 @@ days, print formats with rental columns, and a catalog for a website. The screen
 ## What it does
 
 - **Rental prices** on quotations, sales orders and sales invoices: one-day price x a coefficient for the
-  number of days. A half day after the first day is free: 2.5 days cost the same as 2. Less than one day is possible, in
-  proportion, with a message. Services are charged
-  for every day, half days included. When a draft is saved, outdated
-  prices are corrected and prices typed by hand are kept, with a message.
+  number of days. A half day after the first day is free: 2.5 days cost the same as 2. Less than one day is
+  possible, in proportion, with a message. Services are charged for every day, half days included. When a
+  draft is saved, outdated prices are corrected and prices typed by hand are kept, with a message.
 - **One-day prices** are normal ERPNext item prices, in the price list "Standard Renting".
 - **Equipment discount**: one percentage applied to every line except services.
 - **Print formats**: `Devis Location`, `Facture Location` and `Facture Location Compacte`.
@@ -27,7 +26,7 @@ It only prices the rental. It does not check the availability of the equipment o
 
 ```bash
 bench get-app https://github.com/scopen-coop/erpnext_france --branch version-15
-bench get-app <url of this repository>
+bench get-app https://github.com/FAR3U/erpnext_equipment-rental --branch develop
 bench --site <site> install-app erpnext_france equipment_rental
 ```
 
@@ -44,7 +43,19 @@ The app adds 8 fields to ERPNext, on the quotations, orders and invoices only. E
 | Services | Item groups charged for every day, without coefficient |
 | Consumables and sales | Item groups printed in their own part. Their price follows the days too: keep 1 day |
 
-The example, with a one-day price of 100: 3 days cost 200, 5 days cost 300 and 30 days cost 800.
+The coefficients of the example:
+
+| From day | Coefficient | Formula up to the next line |
+| --- | --- | --- |
+| 1 | 1 | 1 + 0.5 × (days − 1) |
+| 5 | 3 | 3 + 0.25 × (days − 5) |
+| 16 | 5.75 | 5.75 + 0.2 × (days − 16) |
+| 19 | 6.35 | 6.35 + 0.15 × (days − 19) |
+| 30 | 8 | 8 × days / 30 |
+
+With a one-day price of 100: 3 days cost 200, 5 days cost 300, 30 days cost 800 and 60 days cost 1600. The
+settings also have a line for day 360 (coefficient 96), which gives the last formula. After it, each extra day
+adds 0.267.
 
 Company details on the documents come from the Company record and its default Bank Account. Reload the page
 after changing the settings.
