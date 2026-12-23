@@ -8,6 +8,7 @@ app_license = "GNU General Public License (v3)"
 required_apps = ["frappe/erpnext", "scopen-coop/erpnext_france"]
 
 after_install = "equipment_rental.install.after_install"
+setup_wizard_success = "equipment_rental.install.set_price_list_currency"
 
 extend_bootinfo = "equipment_rental.settings.extend_bootinfo"
 jinja = {

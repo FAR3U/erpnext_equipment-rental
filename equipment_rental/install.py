@@ -31,3 +31,18 @@ def after_install():
 			if frappe.db.exists("Item Group", group):
 				doc.append(field, {"item_group": group})
 	doc.save(ignore_permissions=True)
+
+
+def set_price_list_currency(args=None):
+	"""Give the rental price list the currency chosen on the setup screen.
+
+	The app can be installed before that screen, when the currency is still the one ERPNext starts with.
+	"""
+	name = settings.DEFAULT_PRICE_LIST
+	currency = frappe.db.get_default("currency")
+	if not currency or frappe.db.exists("Item Price", {"price_list": name}):
+		return
+	if frappe.db.get_value("Price List", name, "currency") not in (None, currency):
+		price_list = frappe.get_doc("Price List", name)
+		price_list.currency = currency
+		price_list.save(ignore_permissions=True)
